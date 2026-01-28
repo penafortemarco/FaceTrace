@@ -1,0 +1,41 @@
+# Build artifacts
+build/
+sdkconfig
+sdkconfig.old
+
+# ESP-IDF
+managed_components/
+dependencies.lock
+
+# PlatformIO (if used)
+.pio/
+.vscode/
+
+# C/C++
+*.o
+*.a
+*.elf
+*.map
+
+# TFLite / generated
+*.tflite
+model_data*.cc
+model_data.h
+
+# Logs / dumps
+*.log
+core
+core.*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+*.swp
+*.swo
+*~
+
+__pycache__/
+.metadata/
+.settings/
