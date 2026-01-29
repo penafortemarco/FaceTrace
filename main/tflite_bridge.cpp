@@ -142,10 +142,21 @@ void CNN_print_debug_scores(void) {
     int32_t zero_point = output_tensor->params.zero_point;
     if (scale == 0) scale = 1.0f; // Proteção
 
+    char id_name[16];
     for (int i = 0; i < num_classes; i++) {
         uint8_t raw = output_tensor->data.uint8[i];
         float prob = (raw - zero_point) * scale;
-        MicroPrintf("[%d] UINT8: %d | Prob: %.1f %%", i, raw, (double)(prob * 100.0));
+        // Here, the CLASS_ID 1 is CLASS 0 ("Felipe" is te)
+        switch (i) {
+            case 0: strcpy(id_name, "Felipe"); break;
+            case 1: strcpy(id_name, "Marco");  break;
+            case 2: strcpy(id_name, "Caio");   break;
+            case 3: strcpy(id_name, "Davi");   break;
+            case 4: strcpy(id_name, "Leo");    break;
+            case 5: strcpy(id_name, "Unrecognized");    break;
+            default: strcpy(id_name, "ERROR?!?");
+        }
+        MicroPrintf("[%s] UINT8: %d | Prob: %.1f %%", id_name, raw, (double)(prob * 100.0));
     }
     
     MicroPrintf("-----------------------------");

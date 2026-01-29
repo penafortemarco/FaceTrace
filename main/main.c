@@ -32,7 +32,7 @@
 #define CAM_PIN_PWDN    -1
 #define CAM_PIN_RESET   -1
 
-#define CNN_FRAME_INT   30
+#define CNN_FRAME_INT   10
 
 // SCCB
 #define CAM_PIN_SIOD    4
@@ -54,14 +54,15 @@
 #define CAM_PIN_D6      17
 #define CAM_PIN_D7      16
 
-//Identifiers           0b1010xxxx -> xxxx identifies who the CNN is seeing
-#define NOONE_ID        0
-#define IDENTIFIER_BASE 0b10100000
-#define CAIO_ID         0b00000001
-#define LEO_ID          0b00000010
-#define MARCO_ID        0b00000011
-#define FELIPE_ID       0b00000100
-#define DAVI_ID         0b00000101
+//Identifiers               0b1010xxxx -> xxxx identifies who the CNN is seeing
+#define NOONE_ID            0b00000000
+#define IDENTIFIER_BASE     0b10100000  // Index in CNN output array
+#define FELIPE_ID           0b00000001  // 0
+#define MARCO_ID            0b00000010  // 1
+#define CAIO_ID             0b00000011  // 2
+#define DAVI_ID             0b00000100  // 3
+#define LEO_ID              0b00000101  // 4
+#define UNRECOGNIZED_ID     0b00000110  // 5
 
 
 static const char *TAG = "CAM";
@@ -179,7 +180,7 @@ static esp_err_t send_frame(const uint8_t *data_buffer, int w, int h, uint8_t id
 
 uint8_t process_image(size_t width, size_t height, pixformat_t format, uint8_t *buffer, size_t len)
 {
-	static int8_t last_id = -1; 
+	static int8_t class_index = -1; 
     uint8_t id = 0;
 	frame_count++;
 	
@@ -234,18 +235,20 @@ uint8_t process_image(size_t width, size_t height, pixformat_t format, uint8_t *
 	        }
 	    }
 		if (CNN_invoke()) {
-			last_id = get_best_class_index();
+			class_index = get_best_class_index();
 			CNN_print_debug_scores();
 		}
 	}
-	if (last_id == -1) id = NOONE_ID;
+	if (class_index == -1) id = NOONE_ID;
 	else {
-		switch (last_id) {
+        // Classification by class_index - that is why it starts on case 0 (index 0)
+		switch (class_index) {
             case 0: id = FELIPE_ID; break;
             case 1: id = MARCO_ID;  break;
             case 2: id = CAIO_ID;   break;
             case 3: id = DAVI_ID;   break;
             case 4: id = LEO_ID;    break;
+            case 5: id = UNRECOGNIZED_ID;    break;
             default: id = NOONE_ID; break;
         }
 	}
@@ -268,13 +271,15 @@ esp_err_t camera_capture(){
     uint8_t id = process_image(fb->width, fb->height, fb->format, fb->buf, fb->len);
 
     char id_name[16];
-    switch (id - IDENTIFIER_BASE) {
-            case 0: strcpy(id_name, "Felipe"); break;
-            case 1: strcpy(id_name, "Marco");  break;
-            case 2: strcpy(id_name, "Caio");   break;
-            case 3: strcpy(id_name, "Davi");   break;
-            case 4: strcpy(id_name, "Leo");    break;
-            default: id = NOONE_ID; strcpy(id_name, "NOT REGOCNIZED");
+    // Classification by ID - that is why it starts on case 1 (ID 0b00000001)
+    switch (id - IDENTIFIER_BASE) {                     
+            case 1: strcpy(id_name, "Felipe"); break;   
+            case 2: strcpy(id_name, "Marco");  break;   
+            case 3: strcpy(id_name, "Caio");   break;
+            case 4: strcpy(id_name, "Davi");   break;
+            case 5: strcpy(id_name, "Leo");    break;
+            case 6: strcpy(id_name, "Unrecognized");    break;
+            default: id = NOONE_ID; strcpy(id_name, "ERROR?!?");
         }
     
     draw_string(fb->buf, fb->width, fb->height, 0, 0, id_name, COLOR_GREEN, COLOR_BLACK, 2);
